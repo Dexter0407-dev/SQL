@@ -1,0 +1,42 @@
+MU-SIGMA
+2026 SQL Training Program
+SQL Assessment
+Batch 2-A&C
+Duration	1 Hour
+Total Marks	25 Marks
+Database	AdventureWorks2016 — Purchasing schema
+Sections	Section A — 5 × 2 marks   |   Section B — 3 × 5 marks
+
+All questions can be answered using only the tables listed below. Use table aliases where helpful.
+Table / View	Key Columns Available
+Purchasing.Vendor	BusinessEntityID, AccountNumber, Name, CreditRating, PreferredVendorStatus, ActiveFlag, PurchasingWebServiceURL, ModifiedDate
+Purchasing.PurchaseOrderHeader	PurchaseOrderID, RevisionNumber, Status, EmployeeID, VendorID, ShipMethodID, OrderDate, ShipDate, SubTotal, TaxAmt, Freight, TotalDue, ModifiedDate
+Purchasing.PurchaseOrderDetail	PurchaseOrderID, PurchaseOrderDetailID, DueDate, OrderQty, ProductID, UnitPrice, LineTotal, ReceivedQty, RejectedQty, StockedQty, ModifiedDate
+Purchasing.ProductVendor	ProductID, BusinessEntityID, AverageLeadTime, StandardPrice, LastReceiptCost, LastReceiptDate, MinOrderQty, MaxOrderQty, OnOrderQty, UnitMeasureCode, ModifiedDate
+Section A  (5 × 2 = 10 Marks)
+Q1.  Find all purchase orders whose TotalDue is greater than the average TotalDue across all purchase orders, using a subquery. Display PurchaseOrderID, VendorID, and TotalDue. Order by TotalDue descending.
+Table(s): Purchasing.PurchaseOrderHeader
+Expected Output: PurchaseOrderID | VendorID | TotalDue
+Q2.  Using a subquery with IN, find all vendors whose BusinessEntityID appears in PurchaseOrderHeader with a Status of 4 (Complete). Display BusinessEntityID, Name, and CreditRating. Order by Name ascending.
+Table(s): Purchasing.Vendor, Purchasing.PurchaseOrderHeader
+Expected Output: BusinessEntityID | Name | CreditRating
+Q3.  Using NOT EXISTS, find all vendors who have never placed a purchase order (i.e., there is no matching VendorID for them in PurchaseOrderHeader). Display BusinessEntityID and Name. Order by BusinessEntityID ascending.
+Table(s): Purchasing.Vendor, Purchasing.PurchaseOrderHeader
+Expected Output: BusinessEntityID | Name
+Q4.  Using ANY, find all rows in PurchaseOrderDetail where UnitPrice is less than ANY UnitPrice recorded for ProductID = 1. Display PurchaseOrderID, ProductID, and UnitPrice. Order by UnitPrice ascending.
+Table(s): Purchasing.PurchaseOrderDetail
+Expected Output: PurchaseOrderID | ProductID | UnitPrice
+Q5.  Using a table alias, join PurchaseOrderHeader and Vendor to display the vendor's Name, the PurchaseOrderID, the TotalDue, and a calculated column TaxPercentage (TaxAmt expressed as a percentage of SubTotal). Order by TaxPercentage descending.
+Table(s): Purchasing.Vendor, Purchasing.PurchaseOrderHeader
+Expected Output: Name | PurchaseOrderID | TotalDue | TaxPercentage
+Section B  (3 × 5 = 15 Marks)
+Q6.  First build a derived table that computes the total spend (SUM of TotalDue) for each VendorID from PurchaseOrderHeader, keeping only vendors whose total spend exceeds 200000. Then, using a correlated subquery, display each of those vendors' single highest-value PurchaseOrderID alongside their VendorID and TotalSpend. Order by TotalSpend descending.
+Table(s): Purchasing.PurchaseOrderHeader
+Expected Output: VendorID | TotalSpend | PurchaseOrderID
+Q7.  Define two CTEs in a single query: one named VendorOrderCounts that returns VendorID and the count of purchase orders per vendor from PurchaseOrderHeader; another named VendorOrderTotals that returns VendorID and SUM(TotalDue) per vendor. Join the two CTEs to produce VendorID, OrderCount, and TotalSpend. Order by TotalSpend descending.
+Table(s): Purchasing.PurchaseOrderHeader
+Expected Output: VendorID | OrderCount | TotalSpend
+Q8.  The following query runs slowly on a large PurchaseOrderHeader table: SELECT * FROM PurchaseOrderHeader WHERE YEAR(OrderDate) = 2011 OR Status = 4. (a) Identify at least two distinct anti-patterns in this query. (b) Rewrite it into a corrected, SARGable version that returns the same logical result — PurchaseOrderID, OrderDate, Status, and TotalDue, ordered by OrderDate ascending. (Hint: splitting the OR into a UNION lets each condition use its own seekable predicate.)
+Table(s): Purchasing.PurchaseOrderHeader
+Expected Output: PurchaseOrderID | OrderDate | Status | TotalDue
+Mu-Sigma — 2026 MSaU | Batch 2-C | All the best!
