@@ -1,0 +1,638 @@
+SQL Assessment Papers
+Complete Solved Answer Book
+All six uploaded papers, in upload order. Each question is followed by a SQL Server / AdventureWorks-style solution. The question wording
+and paper headings are taken from the uploaded papers; queries use only the stated tables and columns.
+Note: A few questions allow multiple valid approaches. These answers choose a clear, exam-friendly approach. Check the exact
+table/column names in the paper before writing your final query.
+Paper 1: Batch 1-A
+Paper heading: Batch 1-A | 8 questions | Section A: Q1–Q5; Section B: Q6–Q8
+Q1. Find the total number of employees for each JobTitle. Display only JobTitles held by more than 3
+employees. Show JobTitle and EmployeeCount, ordered by EmployeeCount descending, then JobTitle
+ascending.
+SELECT JobTitle, COUNT(*) AS EmployeeCount
+FROM HumanResources.Employee
+GROUP BY JobTitle
+HAVING COUNT(*) > 3
+ORDER BY EmployeeCount DESC, JobTitle ASC;
+Q2. Find all employees whose EmailAddress ends with 'adventure-works.com' and whose City begins with the
+letter 'S'. Display BusinessEntityID, FirstName, LastName, City, and EmailAddress. Order by City ascending,
+then LastName ascending.
+SELECT BusinessEntityID, FirstName, LastName, City, EmailAddress
+FROM HumanResources.vEmployee
+WHERE EmailAddress LIKE '%adventure-works.com'
+AND City LIKE 'S%'
+ORDER BY City ASC, LastName ASC;
+Q3. Find all pay-rate records from EmployeePayHistory where the Rate is between 25 and 50 (inclusive) and the
+PayFrequency is 2. Display BusinessEntityID, RateChangeDate, Rate, and PayFrequency. Order by Rate
+descending.
+SELECT BusinessEntityID, RateChangeDate, Rate, PayFrequency
+FROM HumanResources.EmployeePayHistory
+WHERE Rate BETWEEN 25 AND 50
+AND PayFrequency = 2
+ORDER BY Rate DESC;
+Q4. Using a CASE WHEN expression, classify each employee's VacationHours into bands: 'High' (80 or more),
+'Medium' (40 to 79), and 'Low' (below 40). Display BusinessEntityID, VacationHours, and VacationBand. Order
+by VacationHours descending.
+SELECT BusinessEntityID, VacationHours,
+CASE WHEN VacationHours >= 80 THEN 'High'
+WHEN VacationHours >= 40 THEN 'Medium'
+ELSE 'Low' END AS VacationBand
+FROM HumanResources.Employee
+ORDER BY VacationHours DESC;
+Q5. List all distinct Department names from vEmployeeDepartment where at least one employee's JobTitle
+contains 'Manager'. Order the result alphabetically.
+SELECT DISTINCT Department
+FROM HumanResources.vEmployeeDepartment
+WHERE JobTitle LIKE '%Manager%'
+ORDER BY Department ASC;
+Section B — 3 × 5 = 15 marks
+Q6. Find all Departments that currently have no active employees assigned to them (that is, there is no row in
+EmployeeDepartmentHistory with EndDate IS NULL for that DepartmentID). Display DepartmentID and Name.
+Order by DepartmentID ascending.
+SELECT d.DepartmentID, d.Name
+FROM HumanResources.Department AS d
+WHERE NOT EXISTS (
+SELECT 1
+FROM HumanResources.EmployeeDepartmentHistory AS h
+WHERE h.DepartmentID = d.DepartmentID
+AND h.EndDate IS NULL
+)
+ORDER BY d.DepartmentID ASC;
+Q7. For every employee's currently active department assignment (EndDate IS NULL in
+EmployeeDepartmentHistory), find each employee's most recent pay rate (the record with the latest
+RateChangeDate in EmployeePayHistory). Then, within each Department, rank employees by this latest Rate in
+descending order using RANK(), and display only the employee(s) ranked 1 — the highest-paid active
+employee(s) in each department. Display Department, BusinessEntityID, Rate, and PayRank.
+WITH ActivePay AS (
+SELECT h.DepartmentID, h.BusinessEntityID, p.Rate,
+RANK() OVER (
+PARTITION BY h.DepartmentID ORDER BY p.Rate DESC
+) AS PayRank
+FROM HumanResources.EmployeeDepartmentHistory AS h
+JOIN HumanResources.Department AS d
+ON d.DepartmentID = h.DepartmentID
+JOIN HumanResources.EmployeePayHistory AS p
+ON p.BusinessEntityID = h.BusinessEntityID
+WHERE h.EndDate IS NULL
+AND p.RateChangeDate = (
+SELECT MAX(p2.RateChangeDate)
+FROM HumanResources.EmployeePayHistory AS p2
+WHERE p2.BusinessEntityID = p.BusinessEntityID
+)
+)
+SELECT d.Name AS Department, a.BusinessEntityID, a.Rate, a.PayRank
+FROM ActivePay AS a
+JOIN HumanResources.Department AS d ON d.DepartmentID = a.DepartmentID
+WHERE a.PayRank = 1;
+Q8. For each employee in EmployeePayHistory, ordered by RateChangeDate, display BusinessEntityID,
+RateChangeDate, Rate, the employee's PreviousRate (the Rate from their immediately preceding record) using
+LAG(), and RateChangeAmount (current Rate minus PreviousRate). Show only rows where a previous rate
+exists. Order by BusinessEntityID ascending, then RateChangeDate ascending.
+WITH PayLag AS (
+SELECT BusinessEntityID, RateChangeDate, Rate,
+LAG(Rate) OVER (
+PARTITION BY BusinessEntityID ORDER BY RateChangeDate
+) AS PreviousRate
+FROM HumanResources.EmployeePayHistory
+)
+SELECT BusinessEntityID, RateChangeDate, Rate, PreviousRate,
+Rate - PreviousRate AS RateChangeAmount
+FROM PayLag
+WHERE PreviousRate IS NOT NULL
+ORDER BY BusinessEntityID ASC, RateChangeDate ASC;
+Paper 2: Batch 2-A&C;
+Paper heading: Batch 2-A&C; | 8 questions | Section A: Q1–Q5; Section B: Q6–Q8
+Q1. Find all purchase orders whose TotalDue is greater than the average TotalDue across all purchase orders,
+using a subquery. Display PurchaseOrderID, VendorID, and TotalDue. Order by TotalDue descending.
+SELECT PurchaseOrderID, VendorID, TotalDue
+FROM Purchasing.PurchaseOrderHeader
+WHERE TotalDue > (SELECT AVG(TotalDue)
+FROM Purchasing.PurchaseOrderHeader)
+ORDER BY TotalDue DESC;
+Q2. Using a subquery with IN, find all vendors whose BusinessEntityID appears in PurchaseOrderHeader with a
+Status of 4 (Complete). Display BusinessEntityID, Name, and CreditRating. Order by Name ascending.
+SELECT v.BusinessEntityID, v.Name, v.CreditRating
+FROM Purchasing.Vendor AS v
+WHERE v.BusinessEntityID IN (
+SELECT h.VendorID
+FROM Purchasing.PurchaseOrderHeader AS h
+WHERE h.Status = 4
+)
+ORDER BY v.Name ASC;
+Q3. Using NOT EXISTS, find all vendors who have never placed a purchase order (i.e., there is no matching
+VendorID for them in PurchaseOrderHeader). Display BusinessEntityID and Name. Order by BusinessEntityID
+ascending.
+SELECT v.BusinessEntityID, v.Name
+FROM Purchasing.Vendor AS v
+WHERE NOT EXISTS (
+SELECT 1
+FROM Purchasing.PurchaseOrderHeader AS h
+WHERE h.VendorID = v.BusinessEntityID
+)
+ORDER BY v.BusinessEntityID ASC;
+Q4. Using ANY, find all rows in PurchaseOrderDetail where UnitPrice is less than ANY UnitPrice recorded for
+ProductID = 1. Display PurchaseOrderID, ProductID, and UnitPrice. Order by UnitPrice ascending.
+SELECT PurchaseOrderID, ProductID, UnitPrice
+FROM Purchasing.PurchaseOrderDetail
+WHERE UnitPrice < ANY (
+SELECT UnitPrice
+FROM Purchasing.PurchaseOrderDetail
+WHERE ProductID = 1
+)
+ORDER BY UnitPrice ASC;
+Q5. Using a table alias, join PurchaseOrderHeader and Vendor to display the vendor's Name, the
+PurchaseOrderID, the TotalDue, and a calculated column TaxPercentage (TaxAmt expressed as a percentage of
+SubTotal). Order by TaxPercentage descending.
+SELECT v.Name, h.PurchaseOrderID, h.TotalDue,
+h.TaxAmt * 100.0 / NULLIF(h.SubTotal, 0) AS TaxPercentage
+FROM Purchasing.Vendor AS v
+JOIN Purchasing.PurchaseOrderHeader AS h
+ON h.VendorID = v.BusinessEntityID
+ORDER BY TaxPercentage DESC;
+Section B — 3 × 5 = 15 marks
+Q6. First build a derived table that computes the total spend (SUM of TotalDue) for each VendorID from
+PurchaseOrderHeader, keeping only vendors whose total spend exceeds 200000. Then, using a correlated
+subquery, display each of those vendors' single highest-value PurchaseOrderID alongside their VendorID and
+TotalSpend. Order by TotalSpend descending.
+WITH VendorSpend AS (
+SELECT VendorID, SUM(TotalDue) AS TotalSpend
+FROM Purchasing.PurchaseOrderHeader
+GROUP BY VendorID
+HAVING SUM(TotalDue) > 200000
+)
+SELECT s.VendorID, s.TotalSpend,
+(SELECT TOP (1) h.PurchaseOrderID
+FROM Purchasing.PurchaseOrderHeader AS h
+WHERE h.VendorID = s.VendorID
+ORDER BY h.TotalDue DESC, h.PurchaseOrderID ASC) AS PurchaseOrderID
+FROM VendorSpend AS s
+ORDER BY s.TotalSpend DESC;
+Q7. Define two CTEs in a single query: one named VendorOrderCounts that returns VendorID and the count of
+purchase orders per vendor from PurchaseOrderHeader; another named VendorOrderTotals that returns
+VendorID and SUM(TotalDue) per vendor. Join the two CTEs to produce VendorID, OrderCount, and
+TotalSpend. Order by TotalSpend descending.
+WITH VendorOrderCounts AS (
+SELECT VendorID, COUNT(*) AS OrderCount
+FROM Purchasing.PurchaseOrderHeader GROUP BY VendorID
+),
+VendorOrderTotals AS (
+SELECT VendorID, SUM(TotalDue) AS TotalSpend
+FROM Purchasing.PurchaseOrderHeader GROUP BY VendorID
+)
+SELECT c.VendorID, c.OrderCount, t.TotalSpend
+FROM VendorOrderCounts AS c
+JOIN VendorOrderTotals AS t ON t.VendorID = c.VendorID
+ORDER BY t.TotalSpend DESC;
+Q8. The following query runs slowly on a large PurchaseOrderHeader table: SELECT * FROM
+PurchaseOrderHeader WHERE YEAR(OrderDate) = 2011 OR Status = 4. (a) Identify at least two distinct
+anti-patterns in this query. (b) Rewrite it into a corrected, SARGable version that returns the same logical result
+— PurchaseOrderID, OrderDate, Status, and TotalDue, ordered by OrderDate ascending. (Hint: splitting the OR
+into a UNION lets each condition use its own seekable predicate.)
+SELECT PurchaseOrderID, OrderDate, Status, TotalDue
+FROM Purchasing.PurchaseOrderHeader
+WHERE OrderDate >= '2011-01-01' AND OrderDate < '2012-01-01'
+UNION
+SELECT PurchaseOrderID, OrderDate, Status, TotalDue
+FROM Purchasing.PurchaseOrderHeader
+WHERE Status = 4
+ORDER BY OrderDate ASC;
+Note: The paper calls the assessment Batch 2-A&C;, while the footer refers to Batch 2-C. The cover heading above follows the paper's
+displayed title.
+Paper 3: SQL Assessment — Advanced 1C
+Paper heading: SQL Assessment — Advanced 1C | 8 questions | Section A: Q1–Q5; Section B: Q6–Q8
+Q1. Find the total (SUM) and average (AVG) Rate for each PayFrequency in EmployeePayHistory. Display only
+PayFrequency groups where the average Rate exceeds 30. Show PayFrequency, TotalRate, and AverageRate,
+ordered by AverageRate descending.
+SELECT PayFrequency, SUM(Rate) AS TotalRate,
+AVG(Rate) AS AverageRate
+FROM HumanResources.EmployeePayHistory
+GROUP BY PayFrequency
+HAVING AVG(Rate) > 30
+ORDER BY AverageRate DESC;
+Q2. Find all employees whose JobTitle is one of 'Design Engineer', 'Senior Tool Designer', or 'Tool Designer'.
+Display BusinessEntityID, FirstName, LastName, and JobTitle. Order by LastName ascending.
+SELECT BusinessEntityID, FirstName, LastName, JobTitle
+FROM HumanResources.vEmployee
+WHERE JobTitle IN ('Design Engineer','Senior Tool Designer','Tool Designer')
+ORDER BY LastName ASC;
+Q3. Find all employees whose LastName starts with 'S' and ends with the letter 'n'. Display BusinessEntityID,
+FirstName, LastName, and City. Order by LastName ascending.
+SELECT BusinessEntityID, FirstName, LastName, City
+FROM HumanResources.vEmployee
+WHERE LastName LIKE 'S%n'
+ORDER BY LastName ASC;
+Q4. Using a CASE WHEN expression, classify each pay-history record's Rate into 'Executive' (Rate >= 100),
+'Senior' (Rate 40 up to but not including 100), and 'Junior' (below 40). Display BusinessEntityID, Rate, and
+PayBand. Order by Rate descending.
+SELECT BusinessEntityID, Rate,
+CASE WHEN Rate >= 100 THEN 'Executive'
+WHEN Rate >= 40 THEN 'Senior'
+ELSE 'Junior' END AS PayBand
+FROM HumanResources.EmployeePayHistory
+ORDER BY Rate DESC;
+Q5. List all distinct Cities (from vEmployee) for employees whose CountryRegionName is 'United States'. Order
+the cities alphabetically.
+SELECT DISTINCT City
+FROM HumanResources.vEmployee
+WHERE CountryRegionName = 'United States'
+ORDER BY City ASC;
+Section B — 3 × 5 = 15 marks
+Q6. For each Department, find the average VacationHours of its currently active employees (EndDate IS NULL
+in EmployeeDepartmentHistory). Display only Departments where the average VacationHours exceeds 40.
+Show Department and AvgVacationHours (rounded to 2 decimal places), ordered by AvgVacationHours
+descending.
+SELECT d.Name AS Department,
+ROUND(AVG(e.VacationHours * 1.0), 2) AS AvgVacationHours
+FROM HumanResources.Employee AS e
+JOIN HumanResources.EmployeeDepartmentHistory AS h
+ON h.BusinessEntityID = e.BusinessEntityID
+JOIN HumanResources.Department AS d
+ON d.DepartmentID = h.DepartmentID
+WHERE h.EndDate IS NULL
+GROUP BY d.Name
+HAVING AVG(e.VacationHours * 1.0) > 40
+ORDER BY AvgVacationHours DESC;
+Q7. Create a combined list showing BusinessEntityID, Department, and a literal column GroupTag with the
+value 'SalesTeam' for all currently active employees (EndDate IS NULL) in the 'Sales' department, combined
+with the same columns for currently active employees in the 'Marketing' department tagged as
+'MarketingTeam'. Duplicates should not be removed. Order by Department ascending, then BusinessEntityID
+ascending.
+SELECT BusinessEntityID, Department, 'SalesTeam' AS GroupTag
+FROM HumanResources.vEmployeeDepartmentHistory
+WHERE EndDate IS NULL AND Department = 'Sales'
+UNION ALL
+SELECT BusinessEntityID, Department, 'MarketingTeam' AS GroupTag
+FROM HumanResources.vEmployeeDepartmentHistory
+WHERE EndDate IS NULL AND Department = 'Marketing'
+ORDER BY Department ASC, BusinessEntityID ASC;
+Q8. Within each Department (using currently active rows only, EndDate IS NULL in
+EmployeeDepartmentHistory), rank employees by VacationHours in descending order using DENSE_RANK().
+Display only employees whose VacationRank is 1 or 2 (the top two vacation-hour tiers, ties included) per
+department. Show Department, BusinessEntityID, VacationHours, and VacationRank. Order by Department
+ascending, then VacationRank ascending.
+WITH RankedVacation AS (
+SELECT d.Name AS Department, e.BusinessEntityID, e.VacationHours,
+DENSE_RANK() OVER (
+PARTITION BY d.DepartmentID ORDER BY e.VacationHours DESC
+) AS VacationRank
+FROM HumanResources.Employee AS e
+JOIN HumanResources.EmployeeDepartmentHistory AS h
+ON h.BusinessEntityID = e.BusinessEntityID
+JOIN HumanResources.Department AS d
+ON d.DepartmentID = h.DepartmentID
+WHERE h.EndDate IS NULL
+)
+SELECT Department, BusinessEntityID, VacationHours, VacationRank
+FROM RankedVacation
+WHERE VacationRank IN (1,2)
+ORDER BY Department ASC, VacationRank ASC;
+Note: The uploaded paper heading is simply “SQL Assessment”; the file is the Advanced 1C paper. The displayed heading preserves the
+paper title and identifies the file label.
+Paper 4: Batch 2-B — Attempt 1
+Paper heading: Batch 2-B — Attempt 1 | 8 questions | Section A: Q1–Q5; Section B: Q6–Q8
+Q1. Using Sales.SalesOrderHeader joined with Sales.SalesOrderDetail, calculate the total revenue (SUM of
+LineTotal) generated by each SalesPersonID. Display only salespersons whose total revenue exceeds
+1,000,000. Show SalesPersonID and TotalRevenue, ordered by TotalRevenue descending.
+SELECT h.SalesPersonID, SUM(d.LineTotal) AS TotalRevenue
+FROM Sales.SalesOrderHeader AS h
+JOIN Sales.SalesOrderDetail AS d ON d.SalesOrderID = h.SalesOrderID
+WHERE h.SalesPersonID IS NOT NULL
+GROUP BY h.SalesPersonID
+HAVING SUM(d.LineTotal) > 1000000
+ORDER BY TotalRevenue DESC;
+Q2. Find all sales orders where (Status = 5 OR OnlineOrderFlag = 1) AND TotalDue is greater than 20000, but
+exclude any order whose AccountNumber begins with '10-4020-'. Display SalesOrderID, Status,
+OnlineOrderFlag, TotalDue, and AccountNumber. Order by TotalDue descending.
+SELECT SalesOrderID, Status, OnlineOrderFlag, TotalDue, AccountNumber
+FROM Sales.SalesOrderHeader
+WHERE (Status = 5 OR OnlineOrderFlag = 1)
+AND TotalDue > 20000
+AND AccountNumber NOT LIKE '10-4020-%'
+ORDER BY TotalDue DESC;
+Q3. Using a CASE WHEN expression, classify each sales order into an OrderChannel: 'Online-High-Value' if
+OnlineOrderFlag = 1 and TotalDue is 5000 or more, 'Online-Standard' if OnlineOrderFlag = 1 and TotalDue is
+below 5000, and 'Sales-Rep-Assisted' if OnlineOrderFlag = 0. Display SalesOrderID, OnlineOrderFlag, TotalDue,
+and OrderChannel. Order by TotalDue descending.
+SELECT SalesOrderID, OnlineOrderFlag, TotalDue,
+CASE WHEN OnlineOrderFlag = 1 AND TotalDue >= 5000 THEN 'Online-High-Value'
+WHEN OnlineOrderFlag = 1 THEN 'Online-Standard'
+ELSE 'Sales-Rep-Assisted' END AS OrderChannel
+FROM Sales.SalesOrderHeader
+ORDER BY TotalDue DESC;
+Q4. For each combination of TerritoryID and the year extracted from OrderDate (OrderYear), calculate the
+number of orders (OrderCount) and the average TotalDue (AvgTotalDue). Display only combinations with more
+than 50 orders. Order by OrderYear ascending, then TerritoryID ascending.
+SELECT TerritoryID, YEAR(OrderDate) AS OrderYear,
+COUNT(*) AS OrderCount, AVG(TotalDue) AS AvgTotalDue
+FROM Sales.SalesOrderHeader
+GROUP BY TerritoryID, YEAR(OrderDate)
+HAVING COUNT(*) > 50
+ORDER BY OrderYear ASC, TerritoryID ASC;
+Q5. List the distinct TerritoryIDs from Sales.SalesPerson where the SalesYTD of at least one salesperson in
+that territory exceeds the SalesLastYear value recorded for the same TerritoryID in Sales.SalesTerritory. Order
+the result ascending.
+SELECT DISTINCT sp.TerritoryID
+FROM Sales.SalesPerson AS sp
+JOIN Sales.SalesTerritory AS st ON st.TerritoryID = sp.TerritoryID
+WHERE sp.SalesYTD > st.SalesLastYear
+ORDER BY sp.TerritoryID ASC;
+Section B — 3 × 5 = 15 marks
+Q6. For each Sales Territory, identify the SalesPerson with the highest SalesYTD (the top performer) using
+RANK() partitioned by TerritoryID and ordered by SalesYTD descending, keeping only the salesperson ranked
+1 per territory. Then calculate what percentage of the territory's combined SalesYTD (the sum of SalesYTD of
+every salesperson in that territory) is contributed by this top performer. Display TerritoryID, BusinessEntityID,
+SalesYTD, TerritoryTotalSalesYTD, and ContributionPct (rounded to 2 decimal places). Order by
+ContributionPct descending.
+WITH RankedSales AS (
+SELECT BusinessEntityID, TerritoryID, SalesYTD,
+RANK() OVER (PARTITION BY TerritoryID ORDER BY SalesYTD DESC) AS rn,
+SUM(SalesYTD) OVER (PARTITION BY TerritoryID) AS TerritoryTotalSalesYTD
+FROM Sales.SalesPerson
+)
+SELECT TerritoryID, BusinessEntityID, SalesYTD, TerritoryTotalSalesYTD,
+ROUND(SalesYTD * 100.0 / NULLIF(TerritoryTotalSalesYTD,0), 2) AS ContributionPct
+FROM RankedSales
+WHERE rn = 1
+ORDER BY ContributionPct DESC;
+Q7. Using Sales.SalesOrderHeader, calculate month-wise revenue (SUM of TotalDue) grouped by the year and
+month of OrderDate. Then, for each month ordered chronologically, display the RunningTotalRevenue (the
+cumulative revenue to date, using SUM() OVER) and the GrowthPct (the percentage change in revenue
+compared to the previous month, using LAG()), rounded to 2 decimal places. Display OrderYear, OrderMonth,
+MonthlyRevenue, RunningTotalRevenue, and GrowthPct. Order chronologically by OrderYear, then
+OrderMonth.
+WITH Monthly AS (
+SELECT YEAR(OrderDate) AS OrderYear, MONTH(OrderDate) AS OrderMonth,
+SUM(TotalDue) AS MonthlyRevenue
+FROM Sales.SalesOrderHeader
+GROUP BY YEAR(OrderDate), MONTH(OrderDate)
+),
+Calc AS (
+SELECT *, SUM(MonthlyRevenue) OVER (
+ORDER BY OrderYear, OrderMonth ROWS UNBOUNDED PRECEDING
+) AS RunningTotalRevenue,
+LAG(MonthlyRevenue) OVER (ORDER BY OrderYear, OrderMonth) AS PrevRevenue
+FROM Monthly
+)
+SELECT OrderYear, OrderMonth, MonthlyRevenue, RunningTotalRevenue,
+ROUND((MonthlyRevenue - PrevRevenue) * 100.0 / NULLIF(PrevRevenue,0),2) AS GrowthPct
+FROM Calc
+ORDER BY OrderYear, OrderMonth;
+Q8. Find every SalesPersonID from Sales.SalesPerson who has never placed an order in
+Sales.SalesOrderHeader with a TotalDue greater than 10000 — that is, every one of their orders (if any) has
+TotalDue of 10000 or less, or they have placed no orders at all.
+SELECT sp.BusinessEntityID, sp.TerritoryID, sp.SalesYTD
+FROM Sales.SalesPerson AS sp
+WHERE NOT EXISTS (
+SELECT 1 FROM Sales.SalesOrderHeader AS h
+WHERE h.SalesPersonID = sp.BusinessEntityID AND h.TotalDue > 10000
+)
+ORDER BY sp.SalesYTD DESC;
+Paper 5: Batch 2
+Paper heading: Batch 2 | 8 questions | Section A: Q1–Q5; Section B: Q6–Q8
+Q1. List every product whose ListPrice is higher than the average ListPrice of all products that actually carry a
+selling price (ListPrice greater than 0). Do not hard-code the average — compute it with a scalar subquery.
+Display ProductID, Name, Color, and ListPrice. Order by ListPrice descending, then Name ascending.
+SELECT p.ProductID, p.Name, p.Color, p.ListPrice
+FROM Production.Product AS p
+WHERE p.ListPrice > 0
+AND p.ListPrice > (SELECT AVG(ListPrice)
+FROM Production.Product WHERE ListPrice > 0)
+ORDER BY p.ListPrice DESC, p.Name ASC;
+Q2. List all customers who placed at least one online order (OnlineOrderFlag = 1) during the year 2013. You can
+use any approach to filter orders between January 1, 2013, and January 1, 2014 (excluding January 1, 2014).
+Display CustomerID, AccountNumber, and TerritoryID. Sort by TerritoryID in ascending order, followed by
+CustomerID in ascending order.
+SELECT DISTINCT c.CustomerID, c.AccountNumber, c.TerritoryID
+FROM Sales.Customer AS c
+JOIN Sales.SalesOrderHeader AS h ON h.CustomerID = c.CustomerID
+WHERE h.OnlineOrderFlag = 1
+AND h.OrderDate >= '2013-01-01' AND h.OrderDate < '2014-01-01'
+ORDER BY c.TerritoryID ASC, c.CustomerID ASC;
+Q3. Find all finished goods (FinishedGoodsFlag = 1) that are still on sale (SellEndDate IS NULL) but have never
+been sold — that is, the product does not appear on any order line. Use NOT EXISTS. Display ProductID, Name,
+ProductNumber, Color, and ListPrice. Order by ListPrice descending, then ProductID ascending.
+SELECT p.ProductID, p.Name, p.ProductNumber, p.Color, p.ListPrice
+FROM Production.Product AS p
+WHERE p.FinishedGoodsFlag = 1 AND p.SellEndDate IS NULL
+AND NOT EXISTS (
+SELECT 1 FROM Sales.SalesOrderDetail AS d
+WHERE d.ProductID = p.ProductID
+)
+ORDER BY p.ListPrice DESC, p.ProductID ASC;
+Q4. Find all orders where TotalDue is greater than the amount of the highest-value online order
+(OnlineOrderFlag = 1). Use a subquery with MAX(TotalDue) to find the highest online order amount. Display
+SalesOrderID, OrderDate, CustomerID, OnlineOrderFlag, and TotalDue. Sort by TotalDue from highest to
+lowest.
+SELECT SalesOrderID, OrderDate, CustomerID, OnlineOrderFlag, TotalDue
+FROM Sales.SalesOrderHeader
+WHERE TotalDue > (
+SELECT MAX(TotalDue) FROM Sales.SalesOrderHeader WHERE OnlineOrderFlag = 1
+)
+ORDER BY TotalDue DESC;
+Q5. For every customer who has placed 10 or more orders, show that customer's single highest-value order
+(the order with the largest TotalDue). Use correlated subqueries only — no CTEs, derived tables, or window
+functions. Display CustomerID, SalesOrderID, OrderDate, TotalDue, and OrderCount (the customer's total
+number of orders, produced by a correlated subquery in the SELECT list). Order by OrderCount descending,
+then CustomerID ascending.
+SELECT h.CustomerID, h.SalesOrderID, h.OrderDate, h.TotalDue,
+(SELECT COUNT(*) FROM Sales.SalesOrderHeader AS c
+WHERE c.CustomerID = h.CustomerID) AS OrderCount
+FROM Sales.SalesOrderHeader AS h
+WHERE (SELECT COUNT(*) FROM Sales.SalesOrderHeader AS c
+WHERE c.CustomerID = h.CustomerID) >= 10
+AND h.TotalDue = (
+SELECT MAX(h2.TotalDue) FROM Sales.SalesOrderHeader AS h2
+WHERE h2.CustomerID = h.CustomerID
+)
+ORDER BY OrderCount DESC, h.CustomerID ASC;
+Section B — 3 × 5 = 15 marks
+Q6. Using a derived table (a subquery in the FROM clause with a meaningful alias) that summarises
+Sales.SalesOrderDetail per ProductID — TotalQty (sum of OrderQty), LineCount (number of order lines) and
+Revenue (sum of LineTotal) — join it to Production.Product and show the 20 highest-revenue products.
+SELECT TOP (20) p.ProductID, p.Name,
+COALESCE(p.Color, 'Not Specified') AS Color,
+s.TotalQty, s.LineCount, ROUND(s.Revenue,2) AS Revenue,
+CASE WHEN s.TotalQty >= 3000 THEN 'High'
+WHEN s.TotalQty >= 1000 THEN 'Medium'
+ELSE 'Low' END AS DemandBand
+FROM Production.Product AS p
+JOIN (
+SELECT ProductID, SUM(OrderQty) AS TotalQty,
+COUNT(*) AS LineCount, SUM(LineTotal) AS Revenue
+FROM Sales.SalesOrderDetail GROUP BY ProductID
+) AS s ON s.ProductID = p.ProductID
+ORDER BY s.Revenue DESC;
+Q7. Management wants to compare the revenue earned by each territory in 2012 and 2013. Write a query using
+two CTEs: Rev2012 to calculate the total TotalDue for each TerritoryID in 2012, and Rev2013 to calculate the
+total TotalDue for each TerritoryID in 2013. For filtering the dates, use the OrderDate column directly. For
+example, to filter orders in 2012, use OrderDate >= '2012-01-01' AND OrderDate < '2013-01-01' instead of using
+YEAR(OrderDate) = 2012. Join the two CTEs using TerritoryID.
+WITH Rev2012 AS (
+SELECT TerritoryID, SUM(TotalDue) AS Revenue2012
+FROM Sales.SalesOrderHeader
+WHERE OrderDate >= '2012-01-01' AND OrderDate < '2013-01-01'
+GROUP BY TerritoryID
+),
+Rev2013 AS (
+SELECT TerritoryID, SUM(TotalDue) AS Revenue2013
+FROM Sales.SalesOrderHeader
+WHERE OrderDate >= '2013-01-01' AND OrderDate < '2014-01-01'
+GROUP BY TerritoryID
+),
+Joined AS (
+SELECT COALESCE(a.TerritoryID,b.TerritoryID) AS TerritoryID,
+COALESCE(a.Revenue2012,0) AS Revenue2012,
+COALESCE(b.Revenue2013,0) AS Revenue2013
+FROM Rev2012 AS a FULL OUTER JOIN Rev2013 AS b
+ON a.TerritoryID = b.TerritoryID
+)
+SELECT TerritoryID, ROUND(Revenue2012,2) AS Revenue2012,
+ROUND(Revenue2013,2) AS Revenue2013,
+ROUND((Revenue2013-Revenue2012)*100.0/NULLIF(Revenue2012,0),2) AS GrowthPct,
+CASE WHEN Revenue2012 = 0 AND Revenue2013 > 0 THEN 'Strong Growth'
+WHEN (Revenue2013-Revenue2012)*100.0/NULLIF(Revenue2012,0) >= 50 THEN 'Strong Growth'
+WHEN Revenue2013 > Revenue2012 THEN 'Growth'
+WHEN Revenue2013 = Revenue2012 THEN 'Flat'
+ELSE 'Decline' END AS Trend
+FROM Joined
+ORDER BY GrowthPct DESC;
+Q8. Using only the Sales.SalesOrderHeader table from the AdventureWorks database, write an SQL query
+using a Common Table Expression (CTE) to identify customers whose orders meet the following conditions:
+Orders must have been placed in 2013. The TotalDue must be greater than 10,000. Calculate the number of
+days taken between the order date and the due date. Display only orders where the number of days between
+the order date and due date is greater than 15. Sort the final results by TotalDue in descending order.
+WITH OrderCalc AS (
+SELECT SalesOrderID, CustomerID, OrderDate, DueDate, TotalDue,
+DATEDIFF(day, OrderDate, DueDate) AS DaysToDue
+FROM Sales.SalesOrderHeader
+WHERE OrderDate >= '2013-01-01' AND OrderDate < '2014-01-01'
+AND TotalDue > 10000
+)
+SELECT SalesOrderID, CustomerID, OrderDate, DueDate, TotalDue, DaysToDue
+FROM OrderCalc
+WHERE DaysToDue > 15
+ORDER BY TotalDue DESC;
+Paper 6: Batch 3
+Paper heading: Batch 3 | 8 questions | Section A: Q1–Q5; Section B: Q6–Q8
+Q1. For finished-goods products (FinishedGoodsFlag = 1) that have a Color, find the number of products and
+the average ListPrice for each Color. Display only Colors that have more than 5 products. Show Color,
+ProductCount, and AvgListPrice (rounded to 2 decimal places), ordered by ProductCount descending, then
+Color ascending.
+SELECT Color, COUNT(*) AS ProductCount,
+ROUND(AVG(ListPrice),2) AS AvgListPrice
+FROM Production.Product
+WHERE FinishedGoodsFlag = 1 AND Color IS NOT NULL
+GROUP BY Color
+HAVING COUNT(*) > 5
+ORDER BY ProductCount DESC, Color ASC;
+Q2. Find all products that started selling during calendar year 2013 (based on SellStartDate), are still on sale
+(SellEndDate IS NULL) and have a ListPrice greater than 0. Write the date filter using a start and end date range
+for better performance; do not wrap SellStartDate in YEAR() or any other function. Display ProductID, Name,
+SellStartDate, and ListPrice. Order by ListPrice descending, then Name ascending.
+SELECT ProductID, Name, SellStartDate, ListPrice
+FROM Production.Product
+WHERE SellStartDate >= '2013-01-01' AND SellStartDate < '2014-01-01'
+AND SellEndDate IS NULL AND ListPrice > 0
+ORDER BY ListPrice DESC, Name ASC;
+Q3. Using a CASE WHEN expression, classify each finished-goods product (FinishedGoodsFlag = 1) with a
+ListPrice greater than 0 into price bands: 'Premium' (1500 or more), 'Standard' (500 or more but below 1500),
+and 'Budget' (below 500). Display ProductID, Name, ListPrice, and PriceBand. Order by ListPrice descending,
+then ProductID ascending.
+SELECT ProductID, Name, ListPrice,
+CASE WHEN ListPrice >= 1500 THEN 'Premium'
+WHEN ListPrice >= 500 THEN 'Standard'
+ELSE 'Budget' END AS PriceBand
+FROM Production.Product
+WHERE FinishedGoodsFlag = 1 AND ListPrice > 0
+ORDER BY ListPrice DESC, ProductID ASC;
+Q4. List all products that belong to the 'Bikes' category and have a ListPrice above 2000. Display ProductID, the
+product Name as ProductName, the subcategory Name as SubcategoryName, the category Name as
+CategoryName, and ListPrice as ListPrice. Order by SubcategoryName ascending, then ListPrice descending,
+then ProductID ascending.
+SELECT p.ProductID, p.Name AS ProductName,
+s.Name AS SubcategoryName, c.Name AS CategoryName, p.ListPrice
+FROM Production.Product AS p
+JOIN Production.ProductSubcategory AS s
+ON s.ProductSubcategoryID = p.ProductSubcategoryID
+JOIN Production.ProductCategory AS c
+ON c.ProductCategoryID = s.ProductCategoryID
+WHERE c.Name = 'Bikes' AND p.ListPrice > 2000
+ORDER BY SubcategoryName ASC, p.ListPrice DESC, p.ProductID ASC;
+Q5. Using a scalar subquery in the WHERE clause, find all finished-goods products (FinishedGoodsFlag = 1)
+whose ListPrice is greater than the average ListPrice of all finished-goods products. Display ProductID, Name,
+and ListPrice. Order by ListPrice descending, then Name ascending.
+SELECT ProductID, Name, ListPrice
+FROM Production.Product
+WHERE FinishedGoodsFlag = 1
+AND ListPrice > (SELECT AVG(ListPrice)
+FROM Production.Product
+WHERE FinishedGoodsFlag = 1)
+ORDER BY ListPrice DESC, Name ASC;
+Section B — 3 × 5 = 15 marks
+Q6. Find all finished-goods products (FinishedGoodsFlag = 1) that are not currently used as a component of
+any assembly. That is, there is no row in BillOfMaterials where ComponentID equals the product's ProductIDW,
+ProductAssemblyID IS NOT NULL and EndDate IS NULL. Display ProductID, Name, ProductNumber, and
+ListPrice. Order by ProductID ascending.
+SELECT p.ProductID, p.Name, p.ProductNumber, p.ListPrice
+FROM Production.Product AS p
+WHERE p.FinishedGoodsFlag = 1
+AND NOT EXISTS (
+SELECT 1 FROM Production.BillOfMaterials AS b
+WHERE b.ComponentID = p.ProductID
+AND b.ProductAssemblyID IS NOT NULL
+AND b.EndDate IS NULL
+)
+ORDER BY p.ProductID ASC;
+Q7. For every product that belongs to a subcategory and has a ListPrice greater than 0, calculate the average
+ListPrice of its subcategory using a CTE (or a derived table). Then list only the products priced above the
+average of their own subcategory. Display CategoryName, SubcategoryName, ProductID, ProductName,
+ListPrice, SubcategoryAvgPrice (rounded to 2 decimal places), and AmountAboveAvg (ListPrice minus
+SubcategoryAvgPrice, rounded to 2 decimal places). Order by CategoryName ascending, SubcategoryName
+ascending, ListPrice descending, then ProductID ascending.
+WITH SubcatAvg AS (
+SELECT p.ProductSubcategoryID, AVG(p.ListPrice) AS SubcategoryAvgPrice
+FROM Production.Product AS p
+WHERE p.ListPrice > 0 AND p.ProductSubcategoryID IS NOT NULL
+GROUP BY p.ProductSubcategoryID
+)
+SELECT c.Name AS CategoryName, s.Name AS SubcategoryName,
+p.ProductID, p.Name AS ProductName, p.ListPrice,
+ROUND(a.SubcategoryAvgPrice,2) AS SubcategoryAvgPrice,
+ROUND(p.ListPrice-a.SubcategoryAvgPrice,2) AS AmountAboveAvg
+FROM Production.Product AS p
+JOIN SubcatAvg AS a ON a.ProductSubcategoryID = p.ProductSubcategoryID
+JOIN Production.ProductSubcategory AS s ON s.ProductSubcategoryID = p.ProductSubcategoryID
+JOIN Production.ProductCategory AS c ON c.ProductCategoryID = s.ProductCategoryID
+WHERE p.ListPrice > 0 AND p.ListPrice > a.SubcategoryAvgPrice
+ORDER BY CategoryName, SubcategoryName, p.ListPrice DESC, p.ProductID ASC;
+Q8. For each product category, identify the product(s) with the highest ListPrice. If multiple products within the
+same category have the same highest ListPrice, include all of them. Display CategoryName, ProductID,
+ProductName, ProductNumber, and ListPrice. Order the results by CategoryName ascending, ListPrice
+descending, and ProductID ascending.
+WITH ProductPrices AS (
+SELECT c.Name AS CategoryName, p.ProductID, p.Name AS ProductName,
+p.ProductNumber, p.ListPrice,
+RANK() OVER (
+PARTITION BY c.ProductCategoryID ORDER BY p.ListPrice DESC
+) AS price_rank
+FROM Production.Product AS p
+JOIN Production.ProductSubcategory AS s
+ON s.ProductSubcategoryID = p.ProductSubcategoryID
+JOIN Production.ProductCategory AS c
+ON c.ProductCategoryID = s.ProductCategoryID
+)
+SELECT CategoryName, ProductID, ProductName, ProductNumber, ListPrice
+FROM ProductPrices
+WHERE price_rank = 1
+ORDER BY CategoryName ASC, ListPrice DESC, ProductID ASC;
+Final exam notes
+• Run the query against the schema named in that paper; different papers use similarly named columns in different schemas.
+• Use the requested output column order and aliases. Keep exact string labels in CASE expressions.
+• RANK and DENSE_RANK can return multiple rows for ties. ROW_NUMBER returns one row per sequence.
+• Use UNION ALL when the question explicitly says duplicates should remain. Use UNION when duplicate rows must be removed or when
+splitting an OR condition.
+• Date-year filters should use inclusive start and exclusive next-year start: DateCol >= 'YYYY-01-01' AND DateCol < 'YYYY+1-01-01'.
+• Where the question says currently active, filter EndDate IS NULL. For latest history rows, use MAX(date) or ROW_NUMBER ordered by
+date descending.
+• Some business rules can have edge cases (for example a prior-year revenue of zero). The provided SQL handles division by zero with
+NULLIF; check if your instructor expects an alternate trend label.
