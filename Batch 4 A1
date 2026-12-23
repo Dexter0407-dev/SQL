@@ -1,0 +1,402 @@
+SQL Assessment: Data Dictionary and Questions
+Database: AdventureWorks
+Total Questions: 8
+Total Marks: 25
+SQL Dialect: Microsoft SQL Server (T-SQL)
+
+The assessment focuses on SQL concepts such as:
+
+Aggregations (COUNT, SUM, AVG)
+GROUP BY and HAVING
+Correlated subqueries
+EXISTS, NOT EXISTS, and ALL
+Common Table Expressions (CTEs)
+Joins
+Date filtering
+Customer and sales analysis
+Part 1: Data Dictionary
+The assessment uses tables from three schemas:
+
+Sales
+Production
+1. Sales.Customer
+Description: Contains customer information, including customer identifiers, assigned sales territories, and customer account details.
+
+Column Name	Data Type	Description
+CustomerID	INT	Unique identifier for each customer. Primary key.
+PersonID	INT	References an individual customer, when applicable.
+StoreID	INT	Identifies the associated store for store customers.
+TerritoryID	INT	Identifies the sales territory assigned to the customer.
+AccountNumber	VARCHAR	Unique customer account number.
+rowguid	UNIQUEIDENTIFIER	Unique identifier used for row tracking.
+ModifiedDate	DATETIME	Date the customer record was last modified.
+Used in: Questions 2, 4, 6, and 7.
+
+2. Sales.SalesOrderHeader
+Description: Contains order-level information, including customers, order dates, sales territories, and order amounts.
+
+Column Name	Data Type	Description
+SalesOrderID	INT	Unique identifier for each sales order. Primary key.
+CustomerID	INT	Identifies the customer who placed the order.
+TerritoryID	INT	Sales territory associated with the order.
+OrderDate	DATETIME	Date the order was placed.
+DueDate	DATETIME	Date the order is due.
+ShipDate	DATETIME	Date the order was shipped.
+Status	TINYINT	Current order status.
+SubTotal	MONEY	Order amount before tax and freight.
+TaxAmt	MONEY	Tax amount charged.
+Freight	MONEY	Shipping charges.
+TotalDue	MONEY	Total order amount, including tax and freight.
+Used in: Questions 1–8.
+
+Important:
+
+TotalDue = SubTotal + TaxAmt + Freight
+
+3. Sales.SalesOrderDetail
+Description: Contains individual product line items belonging to sales orders.
+
+Column Name	Data Type	Description
+SalesOrderID	INT	Identifies the sales order. Part of the composite primary key.
+SalesOrderDetailID	INT	Unique line-item identifier within the order.
+ProductID	INT	Identifies the product purchased.
+OrderQty	SMALLINT	Quantity of the product ordered.
+UnitPrice	MONEY	Selling price per unit.
+UnitPriceDiscount	MONEY	Discount applied to the unit price.
+LineTotal	NUMERIC(38,6)	Total amount for the order line after discount.
+ModifiedDate	DATETIME	Date the order detail was last modified.
+Used in: Questions 5 and 7.
+
+Important:
+
+LineTotal = OrderQty × UnitPrice × (1 - UnitPriceDiscount)
+
+4. Production.Product
+Description: Contains information about products, including their names, prices, and assigned subcategories.
+
+Column Name	Data Type	Description
+ProductID	INT	Unique identifier for each product. Primary key.
+Name	NVARCHAR	Name of the product.
+ProductNumber	NVARCHAR	Unique product number.
+ProductSubcategoryID	INT	Identifies the product's subcategory.
+ListPrice	MONEY	Listed selling price of the product.
+StandardCost	MONEY	Standard cost of the product.
+Color	NVARCHAR	Product color.
+SafetyStockLevel	SMALLINT	Minimum recommended inventory level.
+ReorderPoint	SMALLINT	Inventory level at which replenishment is recommended.
+SellStartDate	DATETIME	Date the product became available for sale.
+SellEndDate	DATETIME	Date the product stopped being sold.
+Used in: Questions 3, 5, and 7.
+
+5. Production.ProductSubcategory
+Description: Contains product subcategories and links them to their parent categories.
+
+Column Name	Data Type	Description
+ProductSubcategoryID	INT	Unique identifier for each subcategory. Primary key.
+ProductCategoryID	INT	Identifies the parent product category.
+Name	NVARCHAR	Name of the product subcategory.
+rowguid	UNIQUEIDENTIFIER	Unique identifier for row tracking.
+ModifiedDate	DATETIME	Date the record was last modified.
+Used in: Questions 3, 5, and 7.
+
+Example:
+
+ProductSubcategoryID	ProductCategoryID	Name
+1	1	Mountain Bikes
+2	1	Road Bikes
+3	1	Touring Bikes
+31	4	Helmets
+6. Production.ProductCategory
+Description: Contains the main product categories.
+
+Column Name	Data Type	Description
+ProductCategoryID	INT	Unique identifier for each category. Primary key.
+Name	NVARCHAR	Name of the product category.
+rowguid	UNIQUEIDENTIFIER	Unique identifier for row tracking.
+ModifiedDate	DATETIME	Date the record was last modified.
+Used in: Questions 3, 5, and 7.
+
+Example categories:
+
+Bikes
+Components
+Clothing
+Accessories
+Part 2: Table Relationships
+Understanding these relationships is important for writing joins and correlated subqueries.
+
+Parent Table	Child Table	Join Condition	Relationship
+Sales.Customer	Sales.SalesOrderHeader	CustomerID	One-to-Many
+Sales.SalesOrderHeader	Sales.SalesOrderDetail	SalesOrderID	One-to-Many
+Production.Product	Sales.SalesOrderDetail	ProductID	One-to-Many
+Production.ProductCategory	Production.ProductSubcategory	ProductCategoryID	One-to-Many
+Production.ProductSubcategory	Production.Product	ProductSubcategoryID	One-to-Many
+Important join example
+
+
+SELECT
+    c.CustomerID,
+    soh.SalesOrderID,
+    sod.ProductID,
+    p.Name AS ProductName,
+    ps.Name AS SubcategoryName,
+    pc.Name AS CategoryName
+FROM Sales.Customer c
+ 
+JOIN Sales.SalesOrderHeader soh
+    ON c.CustomerID = soh.CustomerID
+ 
+JOIN Sales.SalesOrderDetail sod
+    ON soh.SalesOrderID = sod.SalesOrderID
+ 
+JOIN Production.Product p
+    ON sod.ProductID = p.ProductID
+ 
+JOIN Production.ProductSubcategory ps
+    ON p.ProductSubcategoryID = ps.ProductSubcategoryID
+ 
+JOIN Production.ProductCategory pc
+    ON ps.ProductCategoryID = pc.ProductCategoryID;
+This connects customers, orders, products, subcategories, and categories.
+
+Part 3: SQL Assessment Questions
+Below are the 8 questions exactly as provided, organized by marks and concepts.
+
+Question 1: Territory-Wise Sales Summary (2 Marks)
+Concepts: GROUP BY, HAVING, aggregation, date filtering.
+
+Using Sales.SalesOrderHeader, summarise the orders placed during the calendar year 2013 for each TerritoryID.
+
+Write the date filter as a start and end date range (do not wrap OrderDate in YEAR() or any other function).
+
+Display only the territories that received more than 500 orders in that year.
+
+Required Columns:
+
+TerritoryID
+OrderCount
+TotalRevenue (sum of TotalDue, rounded to 2 decimal places)
+AvgOrderValue (average of TotalDue, rounded to 2 decimal places)
+Sorting:
+
+TotalRevenue descending
+TerritoryID ascending
+Tables: Sales.SalesOrderHeader
+
+Expected Output:
+
+TerritoryID | OrderCount | TotalRevenue | AvgOrderValue
+
+Question 2: Identifying Lapsed Customers (2 Marks)
+Concepts: EXISTS, NOT EXISTS, correlated subqueries.
+
+The business wants a list of lapsed customers: customers who placed at least one order before 01-Jan-2013 but have not placed any order on or after 01-Jan-2013.
+
+Use EXISTS and NOT EXISTS with correlated subqueries and a SARGable date range.
+
+Required Columns:
+
+CustomerID
+TerritoryID
+AccountNumber
+Sorting:
+
+TerritoryID ascending
+CustomerID ascending
+Tables:
+
+Sales.Customer
+Sales.SalesOrderHeader
+Expected Output:
+
+CustomerID | TerritoryID | AccountNumber
+
+Question 3: Product Price Comparison Using ALL (2 Marks)
+Concepts: ALL, subqueries, joins.
+
+Using the ALL operator with a subquery, find every product in the 'Accessories' category whose ListPrice is greater than the ListPrice of every product in the 'Helmets' subcategory.
+
+Required Columns:
+
+ProductID
+ProductName
+SubcategoryName
+ListPrice
+Sorting:
+
+ListPrice descending
+ProductID ascending
+Tables:
+
+Production.Product
+Production.ProductSubcategory
+Production.ProductCategory
+Expected Output:
+
+ProductID | ProductName | SubcategoryName | ListPrice
+
+Question 4: Most Recent Order for Store Customers (2 Marks)
+Concepts: Correlated subqueries, MAX, COUNT, tie-breaking.
+
+Consider only store customers (Sales.Customer rows where StoreID IS NOT NULL) who have placed at least one order.
+
+For each such customer, show their most recent order.
+
+The most recent order is the one with the latest OrderDate; if more than one order falls on that latest date, keep only the one with the highest SalesOrderID, so that every customer appears exactly once.
+
+Restrictions:
+
+Use correlated subqueries.
+TOP, ROW_NUMBER(), and other window functions must not be used.
+Required Columns:
+
+CustomerID
+StoreID
+SalesOrderID
+OrderDate
+TotalDue
+TotalOrders (total number of orders placed by the customer)
+Sorting: CustomerID ascending.
+
+Tables:
+
+Sales.Customer
+Sales.SalesOrderHeader
+Expected Output:
+
+CustomerID | StoreID | SalesOrderID | OrderDate | TotalDue | TotalOrders
+
+Question 5: Product Subcategory Revenue Contribution (2 Marks)
+Concepts: CTEs, aggregation, joins, percentage calculations.
+
+For orders placed in the calendar year 2013, calculate the revenue (sum of LineTotal) of every product subcategory.
+
+Using CTEs or derived tables, also calculate the total revenue of each product category (the sum of its subcategories' revenue) and show how much each subcategory contributes to its own category.
+
+Required Columns:
+
+CategoryName
+SubcategoryName
+SubcategoryRevenue (rounded to 2 decimals)
+CategoryRevenue (rounded to 2 decimals)
+ContributionPct (rounded to 2 decimals)
+Formula:
+
+ContributionPct=\frac{SubcategoryRevenue\times100}{CategoryRevenue}
+Sorting:
+
+CategoryName ascending
+ContributionPct descending
+SubcategoryName ascending
+Tables:
+
+Sales.SalesOrderHeader
+Sales.SalesOrderDetail
+Production.Product
+Production.ProductSubcategory
+Production.ProductCategory
+Expected Output:
+
+CategoryName | SubcategoryName | SubcategoryRevenue | CategoryRevenue | ContributionPct
+
+Question 6: Customers Spending Above Twice the Average (5 Marks)
+Concepts: CTEs, AVG, SUM, filtering using aggregated results.
+
+Using a CTE, calculate for every customer the number of orders (OrderCount) and the total amount spent (TotalSpend, sum of TotalDue) on orders placed in the calendar year 2013.
+
+Use a start and end date range.
+
+Then list only the customers whose TotalSpend is more than twice the average TotalSpend of all customers in that CTE.
+
+Required Columns:
+
+CustomerID
+TerritoryID
+OrderCount
+TotalSpend (rounded to 2 decimals)
+AvgCustomerSpend (average customer TotalSpend, rounded to 2 decimals, repeated on each row)
+Condition:
+
+TotalSpend>2\times AvgCustomerSpend
+Sorting:
+
+TotalSpend descending
+CustomerID ascending
+Tables:
+
+Sales.SalesOrderHeader
+Sales.Customer
+Expected Output:
+
+CustomerID | TerritoryID | OrderCount | TotalSpend | AvgCustomerSpend
+
+Question 7: Customers Purchasing from Every Category (5 Marks)
+Concepts: CTEs, COUNT(DISTINCT), aggregation, relational division.
+
+Find the customers who have purchased products from every product category.
+
+Do not hard-code the number of categories; derive it from Production.ProductCategory.
+
+Use a CTE to calculate the spend (sum of LineTotal) of each customer in each category.
+
+Only products that belong to a subcategory and category are to be considered.
+
+Required Columns:
+
+CustomerID
+TerritoryID
+CategoriesPurchased (number of distinct categories bought)
+TotalSpend (sum of LineTotal across all categories, rounded to 2 decimals)
+Condition:
+
+CategoriesPurchased=TotalNumberOfCategories
+Sorting:
+
+TotalSpend descending
+CustomerID ascending
+Tables:
+
+Sales.Customer
+Sales.SalesOrderHeader
+Sales.SalesOrderDetail
+Production.Product
+Production.ProductSubcategory
+Production.ProductCategory
+Expected Output:
+
+CustomerID | TerritoryID | CategoriesPurchased | TotalSpend
+
+Question 8: Top-Spending Customer in Every Territory (5 Marks)
+Concepts: Multiple CTEs, aggregation, maximum values, percentage contribution.
+
+For orders placed in the calendar year 2013, find the top-spending customer in every sales territory.
+
+Use CTEs:
+
+The first should total the TotalDue of each customer within each TerritoryID of Sales.SalesOrderHeader.
+The second should summarise each territory:
+Total territory spend
+Highest single-customer spend
+Number of active customers
+If two customers tie for the highest spend in a territory, show both.
+
+Required Columns:
+
+TerritoryID
+CustomerID
+CustomerSpend (rounded to 2 decimals)
+TerritorySpend (rounded to 2 decimals)
+SharePct (rounded to 2 decimals)
+ActiveCustomers
+Formula:
+
+SharePct=\frac{CustomerSpend}{TerritorySpend}\times100
+Sorting:
+
+TerritoryID ascending
+CustomerID ascending
+Table: Sales.SalesOrderHeader
+
+Expected Output:
+
+TerritoryID | CustomerID | CustomerSpend | TerritorySpend | SharePct | ActiveCustomers
