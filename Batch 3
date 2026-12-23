@@ -1,0 +1,42 @@
+MU-SIGMA
+2026 SQL Training Program
+SQL Assessment
+Batch 3
+ 
+Duration	1 Hour
+Total Marks	25 (Section A: 10, Section B: 15)
+Database	AdventureWorks — Production schema
+Sections	Section A — 5 × 2 marks   |   Section B — 3 × 5 marks
+ 
+All questions can be answered using only the tables and views listed below. Use table aliases where helpful. Only read-only SELECT queries are required (CTEs and subqueries are allowed); no CREATE, INSERT, UPDATE or DELETE statements are needed.
+Table / View	Key Columns Available
+Production.Product	ProductID, Name, ProductNumber, MakeFlag, FinishedGoodsFlag, Color, SafetyStockLevel, ReorderPoint, StandardCost, ListPrice, Size, SizeUnitMeasureCode, WeightUnitMeasureCode, Weight, DaysToManufacture, ProductLine, Class, Style, ProductSubcategoryID, ProductModelID, SellStartDate, SellEndDate, DiscontinuedDate
+Production.ProductSubcategory	ProductSubcategoryID, ProductCategoryID, Name
+Production.ProductCategory	ProductCategoryID, Name
+Production.BillOfMaterials	BillOfMaterialsID, ProductAssemblyID, ComponentID, StartDate, EndDate, UnitMeasureCode, BOMLevel, PerAssemblyQty
+  Section A  (5 × 2 = 10 Marks)x
+Q1.  For finished-goods products (FinishedGoodsFlag = 1) that have a Color, find the number of products and the average ListPrice for each Color. Display only Colors that have more than 5 products. Show Color, ProductCount, and AvgListPrice (rounded to 2 decimal places), ordered by ProductCount descending, then Color ascending.
+Table(s): Production.Productj
+Expected Output: Color | ProductCount | AvgListPrice
+Q2.  Find all products that started selling during  calendar year 2013 (based on SellStartDate), are still on sale (SellEndDate IS NULL) and have a ListPrice greater than 0. Write the date filter using a start and end date range for better performance; do not wrap SellStartDate in YEAR() or any other function. Display ProductID, Name, SellStartDate, and ListPrice. Order by ListPrice descending, then Name ascending.
+Table(s): Production.Product
+Expected Output: ProductID | Name | SellStartDate | ListPrice
+Q3.  Using a CASE WHEN expression, classify each finished-goods product (FinishedGoodsFlag = 1) with a ListPrice greater than 0 into price bands: 'Premium' (1500 or more), 'Standard' (500 or more but below 1500), and 'Budget' (below 500). Display ProductID, Name, ListPrice, and PriceBand. Order by ListPrice descending, then ProductID ascending.
+Table(s): Production.Product
+Expected Output: ProductID | Name | ListPrice | PriceBand
+Q4.  List all products that belong to the 'Bikes' category and have a ListPrice above 2000. Display ProductID, the product Name as ProductName, the subcategory Name as SubcategoryName, the category Name as CategoryName, and ListPrice as ListPrice. Order by SubcategoryName ascending, then ListPrice descending, then ProductID ascending.
+Table(s): Production.Product, Production.ProductSubcategory, Production.ProductCategory
+Expected Output: ProductID | ProductName | SubcategoryName | CategoryName | ListPrice
+Q5.  Using a scalar subquery in the WHERE clause, find all finished-goods products (FinishedGoodsFlag = 1) whose ListPrice is greater than the average ListPrice of all finished-goods products. Display ProductID, Name, and ListPrice. Order by ListPrice descending, then Name ascending.
+Table(s): Production.Product
+Expected Output: ProductID | Name | ListPrice
+  Section B  (3 × 5 = 15 Marks)
+Q6.  Find all finished-goods products (FinishedGoodsFlag = 1) that are not currently used as a component of any assembly. That is, there is no row in BillOfMaterials where ComponentID equals the product's ProductIDW, ProductAssemblyID IS NOT NULL and EndDate IS NULL. Display ProductID, Name, ProductNumber, and ListPrice. Order by ProductID ascending.
+Table(s): Production.Product, Production.BillOfMaterials	
+Expected Output: ProductID | Name | ProductNumber | ListPrice
+Q7.  For every product that belongs to a subcategory and has a ListPrice greater than 0, calculate the average ListPrice of its subcategory using a CTE (or a derived table). Then list only the products priced above the average of their own subcategory. Display CategoryName, SubcategoryName, ProductID, ProductName, ListPrice, SubcategoryAvgPrice (rounded to 2 decimal places), and AmountAboveAvg (ListPrice minus SubcategoryAvgPrice, rounded to 2 decimal places). Order by CategoryName ascending, SubcategoryName ascending, ListPrice descending, then ProductID ascending.
+Table(s): Production.Product, Production.ProductSubcategory, Production.ProductCategory
+Expected Output: CategoryName | SubcategoryName | ProductID | ProductName | ListPrice |  SubcategoryAvgPrice | AmountAboveAvg
+Q8.  For each product category, identify the product(s) with the highest ListPrice. If multiple products within the same category have the same highest ListPrice, include all of them. Display CategoryName, ProductID, ProductName, ProductNumber, and ListPrice. Order the results by CategoryName ascending, ListPrice descending, and ProductID ascending.
+Table(s): Production.Product, Production.ProductSubcategory, Production.ProductCategory
+Expected Output: CategoryName | ProductID | ProductName | ProductNumber | ListPrice
