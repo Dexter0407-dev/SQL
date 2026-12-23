@@ -1,0 +1,43 @@
+SQL Assessment
+
+Duration	1 Hour
+Total Marks	25 (Section A: 10, Section B: 15)
+Database	AdventureWorks — HumanResources schema
+Sections	Section A — 5 × 2 marks   |   Section B — 3 × 5 marks
+
+All questions can be answered using only the tables and views listed below. Use table aliases where helpful.
+Table / View	Key Columns Available
+HumanResources.Employee	BusinessEntityID, JobTitle, BirthDate, MaritalStatus, Gender, HireDate, SalariedFlag, VacationHours, SickLeaveHours, CurrentFlag
+HumanResources.Department	DepartmentID, Name, GroupName
+HumanResources.EmployeeDepartmentHistory	BusinessEntityID, DepartmentID, ShiftID, StartDate, EndDate
+HumanResources.EmployeePayHistory	BusinessEntityID, RateChangeDate, Rate, PayFrequency
+HumanResources.Shift	ShiftID, Name, StartTime, EndTime
+HumanResources.vEmployee	BusinessEntityID, Title, FirstName, MiddleName, LastName, JobTitle, PhoneNumber, PhoneNumberType, EmailAddress, City, StateProvinceName, PostalCode, CountryRegionName
+HumanResources.vEmployeeDepartment	BusinessEntityID, FirstName, LastName, JobTitle, Department, GroupName, StartDate
+HumanResources.vEmployeeDepartmentHistory	BusinessEntityID, FirstName, LastName, Shift, Department, GroupName, StartDate, EndDate
+  Section A  (5 × 2 = 10 Marks)
+Q1.  Find the total (SUM) and average (AVG) Rate for each PayFrequency in EmployeePayHistory. Display only PayFrequency groups where the average Rate exceeds 30. Show PayFrequency, TotalRate, and AverageRate, ordered by AverageRate descending. 
+Table(s): HumanResources.EmployeePayHistory
+Expected Output: PayFrequency | TotalRate | AverageRate
+Q2.  Find all employees whose JobTitle is one of 'Design Engineer', 'Senior Tool Designer', or 'Tool Designer'. Display BusinessEntityID, FirstName, LastName, and JobTitle. Order by LastName ascending. 
+Table(s): HumanResources.vEmployee
+Expected Output: BusinessEntityID | FirstName | LastName | JobTitle
+Q3.  Find all employees whose LastName starts with 'S' and ends with the letter 'n'. Display BusinessEntityID, FirstName, LastName, and City. Order by LastName ascending. 
+Table(s): HumanResources.vEmployee
+Expected Output: BusinessEntityID | FirstName | LastName | City
+Q4.  Using a CASE WHEN expression, classify each pay-history record's Rate into 'Executive' (Rate >= 100), 'Senior' (Rate 40 up to but not including 100), and 'Junior' (below 40). Display BusinessEntityID, Rate, and PayBand. Order by Rate descending. 
+Table(s): HumanResources.EmployeePayHistory
+Expected Output: BusinessEntityID | Rate | PayBand
+Q5.  List all distinct Cities (from vEmployee) for employees whose CountryRegionName is 'United States'. Order the cities alphabetically.
+Table(s): HumanResources.vEmployee
+Expected Output: City
+  Section B  (3 × 5 = 15 Marks)
+Q6.  For each Department, find the average VacationHours of its currently active employees (EndDate IS NULL in EmployeeDepartmentHistory). Display only Departments where the average VacationHours exceeds 40. Show Department and AvgVacationHours (rounded to 2 decimal places), ordered by AvgVacationHours descending.  
+Table(s): HumanResources.Employee, HumanResources.EmployeeDepartmentHistory, HumanResources.Department
+Expected Output: Department | AvgVacationHours
+Q7.  Create a combined list showing BusinessEntityID, Department, and a literal column GroupTag with the value 'SalesTeam' for all currently active employees (EndDate IS NULL) in the 'Sales' department, combined with the same columns for currently active employees in the 'Marketing' department tagged as 'MarketingTeam'. Duplicates should not be removed. Order by Department ascending, then BusinessEntityID ascending. 
+Table(s): HumanResources.vEmployeeDepartmentHistory
+Expected Output: BusinessEntityID | Department | GroupTag
+Q8.  Within each Department (using currently active rows only, EndDate IS NULL in EmployeeDepartmentHistory), rank employees by VacationHours in descending order using DENSE_RANK(). Display only employees whose VacationRank is 1 or 2 (the top two vacation-hour tiers, ties included) per department. Show Department, BusinessEntityID, VacationHours, and VacationRank. Order by Department ascending, then VacationRank ascending. 
+Table(s): HumanResources.Employee, HumanResources.EmployeeDepartmentHistory, HumanResources.Department
+Expected Output: Department | BusinessEntityID | VacationHours | VacationRank
