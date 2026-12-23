@@ -1,0 +1,47 @@
+aMU-SIGMA
+2026 SQL Training Program
+SQL Assessment
+Batch 1-A
+
+Duration	1 Hour
+Total Marks	25 (Section A: 10, Section B: 15)
+Database	AdventureWorks — HumanResources schema
+Sections	Section A — 5 × 2 marks   |   Section B — 3 × 5 marks
+
+All questions can be answered using only the tables and views listed below. Use table aliases where helpful.
+Table / View	Key Columns Available
+HumanResources.Employee	BusinessEntityID, JobTitle, BirthDate, MaritalStatus, Gender, HireDate, SalariedFlag, VacationHours, SickLeaveHours, CurrentFlag
+HumanResources.Department	DepartmentID, Name, GroupName
+HumanResources.EmployeeDepartmentHistory	BusinessEntityID, DepartmentID, ShiftID, StartDate, EndDate
+HumanResources.EmployeePayHistory	BusinessEntityID, RateChangeDate, Rate, PayFrequency
+HumanResources.Shift	ShiftID, Name, StartTime, EndTime
+HumanResources.vEmployee	BusinessEntityID, Title, FirstName, MiddleName, LastName, JobTitle, PhoneNumber, PhoneNumberType, EmailAddress, City, StateProvinceName, PostalCode, CountryRegionName
+HumanResources.vEmployeeDepartment	BusinessEntityID, FirstName, LastName, JobTitle, Department, GroupName, StartDate
+HumanResources.vEmployeeDepartmentHistory	BusinessEntityID, FirstName, LastName, Shift, Department, GroupName, StartDate, EndDate
+  Section A  (5 × 2 = 10 Marks)
+Q1.  Find the total number of employees for each JobTitle. Display only JobTitles held by more than 3 employees. Show JobTitle and EmployeeCount, ordered by EmployeeCount descending, then JobTitle ascending.  
+Table(s): HumanResources.Employee
+Expected Output: JobTitle | EmployeeCount
+Q2.  Find all employees whose EmailAddress ends with 'adventure-works.com' and whose City begins with the letter 'S'. Display BusinessEntityID, FirstName, LastName, City, and EmailAddress. Order by City ascending, then LastName ascending.
+Table(s): HumanResources.vEmployee
+Expected Output: BusinessEntityID | FirstName | LastName | City | EmailAddress
+Q3.  Find all pay-rate records from EmployeePayHistory where the Rate is between 25 and 50 (inclusive) and the PayFrequency is 2. Display BusinessEntityID, RateChangeDate, Rate, and PayFrequency. Order by Rate descending.   
+Table(s): HumanResources.EmployeePayHistory
+Expected Output: BusinessEntityID | RateChangeDate | Rate | PayFrequency
+Q4.  Using a CASE WHEN expression, classify each employee's VacationHours into bands: 'High' (80 or more), 'Medium' (40 to 79), and 'Low' (below 40). Display BusinessEntityID, VacationHours, and VacationBand. Order by VacationHours descending.   
+Table(s): HumanResources.Employee
+Expected Output: BusinessEntityID | VacationHours | VacationBand
+Q5. List all distinct Department names from vEmployeeDepartment where at least one employee's JobTitle contains 'Manager'. Order the result alphabetically.
+Table(s): HumanResources.vEmployeeDepartment
+Expected Output: Department
+  Section B  (3 × 5 = 15 Marks)
+Q6.  Find all Departments that currently have no active employees assigned to them (that is, there is no row in EmployeeDepartmentHistory with EndDate IS NULL for that DepartmentID). Display DepartmentID and Name. Order by DepartmentID ascending.   
+Table(s): HumanResources.Department, HumanResources.EmployeeDepartmentHistory
+Expected Output: DepartmentID | Name
+Q7.  For every employee's currently active department assignment (EndDate IS NULL in EmployeeDepartmentHistory), find each employee's most recent pay rate (the record with the latest RateChangeDate in EmployeePayHistory). Then, within each Department, rank employees by this latest Rate in descending order using RANK(), and display only the employee(s) ranked 1 — the highest-paid active employee(s) in each department. Display Department, BusinessEntityID, Rate, and PayRank. 
+Table(s): HumanResources.EmployeeDepartmentHistory, HumanResources.Department, HumanResources.EmployeePayHistory
+Expected Output: Department | BusinessEntityID | Rate | PayRank
+Q8.  For each employee in EmployeePayHistory, ordered by RateChangeDate, display BusinessEntityID, RateChangeDate, Rate, the employee's PreviousRate (the Rate from their immediately preceding record) using LAG(), and RateChangeAmount (current Rate minus PreviousRate). Show only rows where a previous rate exists. Order by BusinessEntityID ascending, then RateChangeDate ascending.  
+Table(s): HumanResources.EmployeePayHistory
+Expected Output: BusinessEntityID | RateChangeDate | Rate | PreviousRate | RateChangeAmount
+Mu-Sigma — 2026 MSaU | Batch 1-A | All the best!
